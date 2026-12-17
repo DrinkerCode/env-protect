@@ -1,0 +1,365 @@
+<template>
+    <back></back>
+    <div id="ArticleContent">
+      <div id="topNav">
+        <!-- 原有导航代码保持不变 -->
+      </div>
+
+      <!-- 轮播图区域保持不变 -->
+
+      <!-- 新增筛选区域 -->
+      <div class="filter-container">
+        <el-select 
+          v-model="selectedTheme" 
+          placeholder="选择主题" 
+          clearable
+          class="filter-item"
+        >
+          <el-option
+            v-for="theme in themes"
+            :key="theme"
+            :label="theme"
+            :value="theme"
+          />
+        </el-select>
+
+        <el-select
+          v-model="selectedRegion"
+          placeholder="选择地区"
+          clearable
+          class="filter-item"
+        >
+          <el-option
+            v-for="region in regions"
+            :key="region"
+            :label="region"
+            :value="region"
+          />
+        </el-select>
+
+        <el-select
+          v-model="selectedUrgency"
+          placeholder="紧急程度"
+          clearable
+          class="filter-item"
+        >
+          <el-option
+            v-for="urgency in urgencyLevels"
+            :key="urgency"
+            :label="urgency"
+            :value="urgency"
+          />
+        </el-select>
+      </div>
+
+      <!-- 修改后的文章列表 -->
+      <div class="article-list">
+        <div 
+          v-for="article in filteredArticles" 
+          :key="article.id"
+          class="article-item"
+          @click="router.push(`/articleDetail`)"
+        >
+          <h3 class="article-title">{{ article.title }}</h3>
+          <div class="article-tags">
+            <el-tag
+              v-for="tag in article.tags"
+              :key="tag"
+              :type="getTagType(tag)"
+              effect="plain"
+              class="tag"
+              @click.stop="handleTagClick(tag)"
+            >
+              {{ tag }}
+            </el-tag>
+            <el-tag
+              type="warning"
+              effect="plain"
+              class="tag"
+              @click.stop="selectedRegion = article.region"
+            >
+              {{ article.region }}
+            </el-tag>
+            <el-tag
+              :type="urgencyTagType(article.urgency)"
+              effect="plain"
+              class="tag"
+            >
+              {{ article.urgency }}
+            </el-tag>
+          </div>
+          <p class="article-content">{{ article.content }}</p>
+          <div class="article-meta">
+            <span class="publish-time">{{ formatDate(article.created_at) }}</span>
+            <span class="urgency-level">{{ article.urgency }}级响应</span>
+          </div>
+        </div>
+      </div>
+    </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue'
+import { Search } from '@element-plus/icons-vue'
+import router from '@/router'
+import back from '@/scene/back.vue'
+import dayjs from 'dayjs'
+
+interface Article {
+  id: number
+  title: string
+  content: string
+  tags: string[]
+  region: string
+  urgency: string
+  created_at: Date
+}
+
+// 筛选相关状态
+const selectedTheme = ref('')
+const selectedRegion = ref('')
+const selectedUrgency = ref('')
+const themes = ['垃圾分类', '节能减排', '生态保护', '政策法规']
+const regions = ['全国', '华东地区', '华北地区', '华南地区']
+const urgencyLevels = ['一般', '重要', '紧急']
+
+// 文章数据
+const articleData = ref<Article[]>([
+  {
+    id: 1,
+    title: '环保新举措：垃圾分类智能回收系统上线',
+    content: '近日，我市正式推出新一代智能垃圾分类回收系统...',
+    tags: ['垃圾分类', '智能科技'],
+    region: '华东地区',
+    urgency: '重要',
+    created_at: new Date('2024-03-01')
+  },
+  {
+    id: 2,
+    title: '绿色能源发展白皮书发布',
+    content: '国家发改委发布最新绿色能源发展规划...',
+    tags: ['节能减排', '政策法规'],
+    region: '全国',
+    urgency: '紧急',
+    created_at: new Date('2024-03-05')
+  },
+  // 更多测试数据...
+])
+
+// 过滤后的文章列表
+const filteredArticles = computed(() => {
+  return articleData.value.filter(article => {
+    const themeMatch = selectedTheme.value 
+      ? article.tags.includes(selectedTheme.value)
+      : true
+    const regionMatch = selectedRegion.value
+      ? article.region === selectedRegion.value
+      : true
+    const urgencyMatch = selectedUrgency.value
+      ? article.urgency === selectedUrgency.value
+      : true
+    return themeMatch && regionMatch && urgencyMatch
+  })
+})
+
+// 标签样式处理
+const getTagType = (tag: string) => {
+  const typeMap: { [key: string]: string } = {
+    '垃圾分类': 'success',
+    '智能科技': 'info',
+    '节能减排': '',
+    '政策法规': 'danger'
+  }
+  return typeMap[tag] || 'info'
+}
+
+// 紧急程度标签样式
+const urgencyTagType = (urgency: string) => {
+  return {
+    '一般': 'info',
+    '重要': 'warning',
+    '紧急': 'danger'
+  }[urgency]
+}
+
+// 日期格式化
+const formatDate = (date: Date) => {
+  return dayjs(date).format('YYYY-MM-DD HH:mm')
+}
+
+// 标签点击处理
+const handleTagClick = (tag: string) => {
+  if (themes.includes(tag)) {
+    selectedTheme.value = tag
+  } else if (regions.includes(tag)) {
+    selectedRegion.value = tag
+  }
+}
+</script>
+
+<style scoped>
+/* 原有样式保持不变 */
+
+/* 新增筛选区域样式 */
+.filter-container {
+  max-width: 1200px;
+  margin: 20px auto;
+  padding: 0 20px;
+  display: flex;
+  gap: 15px;
+}
+
+.filter-item {
+  width: 180px;
+}
+
+/* 文章标签样式 */
+.article-tags {
+  margin-bottom: 12px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tag {
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.tag:hover {
+  transform: translateY(-2px);
+}
+
+/* 文章元数据 */
+.article-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 15px;
+  color: #888;
+  font-size: 14px;
+}
+
+.urgency-level {
+  color: #e6a23c;
+  font-weight: bold;
+}
+
+.publish-time {
+  color: #666;
+}
+  .home_paper{
+        width: 80%;
+        position: relative;
+        height: 550px;
+        opacity: 1;
+        left: 10%;
+        border-radius: 10px;
+    }
+    #ArticleContent {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    background-color: rgba(168, 166, 170, 0.26);
+    backdrop-filter: blur(10px);
+    overflow: scroll;
+  }
+  #topNav {
+    width: 100%;
+    height: 50px;
+    position: relative;
+    background-color: rgba(78, 99, 89, 0.322);
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+  }
+  
+  #logo {
+    height: 80%;
+    width: auto;
+    border-radius: 50%;
+    margin-right: 20px;
+  }
+  
+  .NavElement {
+    font-family: '宋体';
+    font-size: 16px;
+    font-weight: 800;
+    color: #2c3e50;
+    padding: 0 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+  }
+  
+  .NavElement:hover {
+    color: #ffffff;
+    transform: translateY(-2px);
+  }
+  
+  #navTitle {
+    font-size: 20px;
+    margin-right: 40px;
+  }
+  
+  .search-box {
+    margin-left: auto;
+    width: 250px;
+  }
+  
+  .search-box :deep(.el-input__inner) {
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(78, 99, 89, 0.3);
+    border-radius: 20px;
+    color: #2c3e50;
+    padding-left: 35px;
+  }
+  
+  .search-icon {
+    color: #79b860;
+    font-size: 18px;
+    margin-left: 8px;
+  }
+  /* 新增文章列表样式 */
+.article-list {
+  max-width: 1200px;
+  margin: 30px auto;
+  padding: 0 20px;
+}
+
+.article-item {
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transition: transform 0.3s ease;
+}
+
+.article-item:hover {
+  transform: translateY(-3px);
+}
+
+.article-title {
+  color: #2f6818;
+  font-size: 20px;
+  margin-bottom: 12px;
+  font-family: '宋体';
+  border-left: 4px solid #79b860;
+  padding-left: 10px;
+}
+
+.article-content {
+  color: #666;
+  font-size: 16px;
+  line-height: 1.6;
+  font-family: '宋体';
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+</style>
